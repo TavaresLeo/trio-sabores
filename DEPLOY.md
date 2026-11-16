@@ -19,8 +19,15 @@ O schema é versionado em `prisma/migrations/`.
 **Banco novo:**
 
 ```bash
-npx prisma migrate deploy
+npm run db:migrate:deploy
 npm run db:seed
+```
+
+Os scripts de schema passam pelo guard `scripts/db-target-guard.mjs`. Em CI/CD
+com banco remoto, autorize explicitamente:
+
+```bash
+ALLOW_REMOTE_DB=1 CONFIRM_DB_HOST=<host-do-banco> npm run db:migrate:deploy
 ```
 
 **Banco que já existe** (criado antes com `db push`):

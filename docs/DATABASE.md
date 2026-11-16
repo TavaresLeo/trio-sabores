@@ -12,6 +12,32 @@ diferentes:
 
 Em desenvolvimento as duas podem ser iguais (Postgres do `docker-compose.yml`).
 
+### Desenvolvimento local isolado da produção
+
+Crie um `.env.local` (já ignorado pelo git) apontando para um Postgres
+descartável. Next.js, Prisma CLI e seed carregam `.env.local` **antes** de
+`.env`; variáveis exportadas no shell vencem os dois.
+
+```bash
+docker run --name trio-verify -p 55432:5432 \
+  -e POSTGRES_USER=trio -e POSTGRES_PASSWORD=trio -e POSTGRES_DB=trio_dev \
+  -d postgres:17-alpine
+
+cat > .env.local <<'EOF'
+DATABASE_URL=postgresql://trio:trio@127.0.0.1:55432/trio_dev
+DIRECT_URL=postgresql://trio:trio@127.0.0.1:55432/trio_dev
+EOF
+```
+
+Os scripts `db:migrate`, `db:migrate:deploy`, `db:push` e `db:seed` passam por
+`scripts/db-target-guard.mjs`: qualquer host que não seja `localhost`,
+`127.0.0.1`, `::1` ou `host.docker.internal` é **bloqueado**. Para autorizar um
+alvo remoto de forma consciente:
+
+```bash
+ALLOW_REMOTE_DB=1 CONFIRM_DB_HOST=<host-exato> npm run db:migrate:deploy
+```
+
 ## 2. SSL
 
 A recomendação é `sslmode=verify-full`, que valida **certificado e hostname**.
@@ -48,8 +74,18 @@ O projeto passou a ter migrations versionadas:
 ```
 prisma/migrations/
 ├── 0_init/migration.sql                            # schema anterior ao hardening
-└── 20251116000000_hardening_constraints/migration.sql
+├── 20251116000000_hardening_constraints/migration.sql
+└── 20261116101832_add_installments_fixed_expenses/migration.sql
 ```
+
+A migration `add_installments_fixed_expenses` é **aditiva**:
+
+- `Order.installments_count` (NOT NULL, default 1), `installment_values` (JSONB),
+  `first_billing_month` (timestamp), `fixed_group_id` (texto);
+- `User.closing_day` (inteiro, nulo);
+- tabela `FixedExpense` com índice único em `(fixed_group_id, target_month)`.
+
+Nenhuma linha existente é reescrita nem apagada.
 
 ### Banco novo
 

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authCookieOptions, authCookies, hashPassword, verifyAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { clientIp, rateLimitUnavailable, rateLimited, serverError } from '@/lib/http';
+import { clientIp, crossOriginRejected, isSameOrigin, rateLimitUnavailable, rateLimited, serverError } from '@/lib/http';
 import { RATE_LIMITS, RateLimitUnavailableError, rateLimitKey, registerRateLimitAttempt } from '@/lib/rate-limit';
 
 const passwordSchema = z.string().min(8).max(72).refine((value) => new TextEncoder().encode(value).byteLength <= 72);
@@ -11,6 +11,7 @@ const schema = z.object({ currentPassword: passwordSchema, newPassword: password
 
 export async function POST(req: Request) {
   const requestId = crypto.randomUUID();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   const admin = await verifyAdmin(true);
   if (!admin) return NextResponse.json({ error: 'Sessão administrativa inválida.' }, { status: 401 });
 

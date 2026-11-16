@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { crossOriginRejected, isSameOrigin, newRequestId } from '@/lib/http';
 
 const statusSchema = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']),
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
 
   const { id } = await params;
@@ -34,7 +37,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   return NextResponse.json({ ok: true, order: updated });
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
 
   const { id } = await params;

@@ -1,9 +1,29 @@
 import { NextResponse } from 'next/server';
 import { quoteDelivery } from '@/lib/delivery';
-import { jsonError, newRequestId, serverError } from '@/lib/http';
+import {
+  clientIp,
+  jsonError,
+  newRequestId,
+  rateLimitUnavailable,
+  rateLimited,
+  serverError,
+} from '@/lib/http';
+import { RATE_LIMITS, RateLimitUnavailableError, rateLimitKey, registerRateLimitAttempt } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   const requestId = newRequestId();
+
+  // B5: limita consultas de frete por IP para não virar oráculo gratuito.
+  try {
+    const limit = await registerRateLimitAttempt(
+      rateLimitKey('delivery-quote:ip', clientIp(req)),
+      RATE_LIMITS.deliveryQuote,
+    );
+    if (!limit.allowed) return rateLimited(limit.retryAfterSeconds, requestId);
+  } catch (error) {
+    if (error instanceof RateLimitUnavailableError) return rateLimitUnavailable(requestId);
+    return serverError(requestId, 'delivery_quote_rate_limit', error);
+  }
 
   let input: unknown;
   try {

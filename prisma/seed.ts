@@ -1,7 +1,11 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
+
+// `.env.local` (banco descartável de dev) tem prioridade sobre `.env`.
+loadEnv({ path: ".env.local", quiet: true });
+loadEnv({ quiet: true });
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {

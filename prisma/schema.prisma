@@ -45,19 +45,20 @@ enum FulfillmentType {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  cpfEncrypted String?
-  phone        String?
-  role         Role     @default(USER)
-  sessionVersion Int    @default(0)
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  passwordHash     String
+  cpfEncrypted     String?
+  phone            String?
+  role             Role     @default(USER)
+  sessionVersion   Int      @default(0)
   mustChangePassword Boolean @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  addresses    Address[]
-  orders       Order[]
+  closing_day      Int?     // dia do mês de fechamento do ciclo de faturamento (1-31)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  addresses        Address[]
+  orders           Order[]
 }
 
 model Address {
@@ -141,29 +142,33 @@ model Coupon {
 }
 
 model Order {
-  id               String         @id @default(cuid())
-  publicNumber     String         @unique
-  userId           String?
-  addressId        String?
-  fulfillmentType  FulfillmentType @default(DELIVERY)
-  status           OrderStatus    @default(PENDING)
-  paymentMethod    PaymentMethod
-  paymentStatus    PaymentStatus  @default(PENDING)
-  subtotalCents    Int
-  deliveryFeeCents Int
-  discountCents    Int            @default(0)
-  totalCents       Int
-  distanceKm       Decimal?       @db.Decimal(6,2)
-  notes            String?
+  id                 String         @id @default(cuid())
+  publicNumber       String         @unique
+  userId             String?
+  addressId          String?
+  fulfillmentType    FulfillmentType @default(DELIVERY)
+  status             OrderStatus    @default(PENDING)
+  paymentMethod      PaymentMethod
+  paymentStatus      PaymentStatus  @default(PENDING)
+  subtotalCents      Int
+  deliveryFeeCents   Int
+  discountCents      Int            @default(0)
+  totalCents         Int
+  distanceKm         Decimal?       @db.Decimal(6,2)
+  notes              String?
   cashChangeForCents Int?
-  customerName     String
-  customerEmail    String
-  customerPhone    String
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  user             User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  address          Address?       @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  items            OrderItem[]
+  customerName       String
+  customerEmail      String
+  customerPhone      String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  // Parcelamento: quantidade de parcelas e distribuição de centavos (rego na 1ª parcela)
+  installments_count Int           @default(1)
+  installment_values Json?          // lista de centavos por parcela [3334,3333,3333]
+  first_billing_month DateTime?     // 1ª data de cobrança considerando o closing_day do usuário
+  user               User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  address            Address?       @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items              OrderItem[]
 
   @@index([createdAt])
   @@index([status, createdAt])
@@ -192,6 +197,19 @@ model SiteSetting {
   key           String   @unique
   value         String
   updatedAt     DateTime @updatedAt
+}
+
+model FixedExpense {
+  id                String   @id @default(cuid())
+  fixed_group_id    String     // agrupa despesas iguais (ex: "agua-mes-05-2024")
+  description       String
+  amount_cents      Int
+  target_month      String     // "YYYY-MM"
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  @@unique([fixed_group_id, target_month])
+  @@index([target_month])
 }
 
 /// Contador de tentativas para rate limiting compartilhado entre instâncias

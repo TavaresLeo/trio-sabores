@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { verifyAdmin } from '@/lib/auth';
 import { isSafeImageUrl } from '@/lib/validators';
+import { crossOriginRejected, isSameOrigin, newRequestId } from '@/lib/http';
 
 const schema = z.object({
   name: z.string().min(2).max(120).optional(),
@@ -15,6 +16,8 @@ const schema = z.object({
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   const { id } = await params;
   try {
@@ -30,7 +33,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   const { id } = await params;
   try {

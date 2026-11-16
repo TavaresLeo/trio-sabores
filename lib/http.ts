@@ -6,14 +6,49 @@ export function newRequestId() {
   return globalThis.crypto.randomUUID();
 }
 
-/** IP do cliente atrás de proxy (Vercel envia x-forwarded-for). */
-export function clientIp(req: Request): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0];
-    if (first) return first.trim();
+/**
+ * Número de proxies de confiança à frente da aplicação.
+ *
+ * `X-Forwarded-For`/`X-Real-IP` são forjáveis pelo cliente: confiar neles sem
+ * proxy gerenciador permite trocar de "IP" a cada request e escapar do rate
+ * limit. Fora de um proxy conhecido os headers são ignorados.
+ *
+ * - `TRUSTED_PROXY_HOPS=N` define explicitamente (0 = ignorar headers);
+ * - na Vercel o edge gerencia o encaminhamento, então o default é 1;
+ * - fora da Vercel o default é 0 (nenhum header é confiado).
+ */
+function trustedProxyHops(): number {
+  const explicit = process.env.TRUSTED_PROXY_HOPS;
+  if (explicit !== undefined && explicit !== '') {
+    const hops = Number(explicit);
+    return Number.isInteger(hops) && hops >= 0 && hops <= 5 ? hops : 0;
   }
-  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+  return process.env.VERCEL ? 1 : 0;
+}
+
+/**
+ * IP do cliente para rate limiting. Com proxies configurados, usa o
+ * `x-forwarded-for` andando `hops` posições a partir da direita (os últimos
+ * `hops` elementos são os proxies que conhecemos). Sem proxy confiável,
+ * devolve `unknown` — todos os requests sem proxy confiável compartilham a
+ * mesma janela, o que é conservador (nunca permite burlar o limite).
+ */
+export function clientIp(req: Request): string {
+  const hops = trustedProxyHops();
+  if (hops > 0) {
+    const forwarded = req.headers.get('x-forwarded-for');
+    if (forwarded) {
+      const parts = forwarded.split(',').map((part) => part.trim()).filter(Boolean);
+      if (parts.length > 0) {
+        const index = Math.max(0, parts.length - hops);
+        const candidate = parts[index] ?? parts[parts.length - 1];
+        if (candidate) return candidate;
+      }
+    }
+    const realIp = req.headers.get('x-real-ip')?.trim();
+    if (realIp) return realIp;
+  }
+  return 'unknown';
 }
 
 /**

@@ -18,6 +18,7 @@ export const RATE_LIMITS = {
   passwordChange: { windowSeconds: 15 * 60, maxAttempts: 10, blockSeconds: 15 * 60 },
   order: { windowSeconds: 10 * 60, maxAttempts: 10, blockSeconds: 10 * 60 },
   cep: { windowSeconds: 60, maxAttempts: 30, blockSeconds: 60 },
+  deliveryQuote: { windowSeconds: 60, maxAttempts: 30, blockSeconds: 60 },
   upload: { windowSeconds: 10 * 60, maxAttempts: 40, blockSeconds: 10 * 60 },
 } satisfies Record<string, RateLimitRule>;
 

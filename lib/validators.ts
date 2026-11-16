@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isCalendarDate } from './faturamento';
 
 const SAFE_IMAGE_PATH = /^\/(?:images|uploads|products)\/[\w./-]+$/;
 
@@ -13,7 +14,9 @@ export function isSafeImageUrl(value: string): boolean {
   if (trimmed.startsWith('/')) return SAFE_IMAGE_PATH.test(trimmed);
   try {
     const url = new URL(trimmed);
-    return url.protocol === 'https:' || url.protocol === 'http:';
+    // Apenas https: imagens em http puro são recusadas (B3 — não misturar
+    // conteúdo inseguro em página https).
+    return url.protocol === 'https:';
   } catch {
     return false;
   }
@@ -80,11 +83,31 @@ export const orderSchema = z.object({
   notes: z.string().max(500).optional(),
   couponCode: z.string().max(40).optional(),
   items: z.array(z.object({ productId: z.string(), quantity: z.number().int().min(1).max(99) })).min(1),
+  // Regra 1 — parcelamento (1 a 12). Só é aceito > 1 para pagamento no cartão
+  // (ver superRefine abaixo).
+  installments_count: z.number().int().min(1).max(12).default(1),
+  // Regra 2 — datas de calendário no formato AAAA-MM-DD (dias reais).
+  purchased_on: z.string().refine(isCalendarDate, 'Data da compra inválida (use AAAA-MM-DD).').optional(),
+  first_billing_month: z
+    .string()
+    .refine(isCalendarDate, 'Data da primeira cobrança inválida (use AAAA-MM-DD).')
+    .optional(),
+  // Fallback do dia de fechamento para visitantes; logados vale o `closing_day`
+  // do cadastro (prioridade do servidor).
+  closing_day: z.number().int().min(1).max(31).optional(),
 }).superRefine((payload, context) => {
   if (payload.fulfillmentType === 'DELIVERY' && !payload.address) {
     context.addIssue({ code: 'custom', path: ['address'], message: 'Informe o endereço de entrega.' });
   }
   if (payload.fulfillmentType === 'DELIVERY' && payload.distanceKm === undefined) {
     context.addIssue({ code: 'custom', path: ['distanceKm'], message: 'Informe a distância para calcular a entrega.' });
+  }
+  // Parcelamento só existe no cartão: PIX/dinheiro são à vista.
+  if (payload.installments_count > 1 && payload.paymentMethod !== 'CARD') {
+    context.addIssue({
+      code: 'custom',
+      path: ['installments_count'],
+      message: 'Parcelamento só é permitido para pagamento no cartão.',
+    });
   }
 });

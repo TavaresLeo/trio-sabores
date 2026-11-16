@@ -50,7 +50,16 @@ async function readSession(cookieName: string, role: 'ADMIN' | 'USER') {
   if (payload.role !== role || typeof payload.sub !== 'string' || typeof payload.sv !== 'number') return null;
   const user = await db.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, name: true, email: true, phone: true, role: true, sessionVersion: true, mustChangePassword: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      role: true,
+      sessionVersion: true,
+      mustChangePassword: true,
+      closing_day: true,
+    },
   });
   if (!user || user.role !== role || user.sessionVersion !== payload.sv) return null;
   return user;

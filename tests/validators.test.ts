@@ -103,3 +103,8 @@ test('isSafeImageUrl bloqueia esquemas executáveis', () => {
   assert.equal(isSafeImageUrl('/etc/passwd'), false);
   assert.equal(isSafeImageUrl(''), false);
 });
+
+test('isSafeImageUrl recusa http:// externo (apenas https)', () => {
+  assert.equal(isSafeImageUrl('http://exemplo.com/foto.jpg'), false);
+  assert.equal(isSafeImageUrl('HTTPS://exemplo.com/foto.jpg'), true);
+});

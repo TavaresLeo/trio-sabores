@@ -3,10 +3,13 @@ import { z } from 'zod';
 import { verifyAdmin } from '@/lib/auth';
 import { quoteDelivery } from '@/lib/delivery';
 import { db } from '@/lib/db';
+import { crossOriginRejected, isSameOrigin, newRequestId } from '@/lib/http';
 
 const schema = z.object({ distanceKm: z.number().min(0).max(100) });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
 
   let input: unknown;

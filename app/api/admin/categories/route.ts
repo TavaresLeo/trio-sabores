@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { verifyAdmin } from '@/lib/auth';
-import { jsonError, newRequestId, serverError } from '@/lib/http';
+import { crossOriginRejected, isSameOrigin, jsonError, newRequestId, serverError } from '@/lib/http';
 
 const schema = z.object({
   name: z.string().trim().min(2).max(60),
@@ -31,6 +31,7 @@ async function uniqueSlug(name: string) {
 
 export async function POST(req: Request) {
   const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
   if (!await verifyAdmin()) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
   try {
     const body = schema.parse(await req.json());

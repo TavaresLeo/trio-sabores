@@ -16,6 +16,9 @@ import {
   serverError,
 } from "@/lib/http";
 import { RATE_LIMITS, RateLimitUnavailableError, rateLimitKey, registerRateLimitAttempt } from "@/lib/rate-limit";
+import { assertInstallmentSum, distributeInstallments } from "@/lib/parcelamento";
+import { calculateFirstBillingMonth, parseCalendarDate } from "@/lib/faturamento";
+import type { Prisma } from "@prisma/client";
 
 function paymentPayload(order: { id: string; totalCents: number }, paymentMethod: string) {
   return {
@@ -118,6 +121,28 @@ export async function POST(req: Request) {
   }
 
   const totalCents = Math.max(0, subtotalCents + deliveryFeeCents - discountCents);
+
+  // --- Regra 1: distribuição de centavos (resto concentrado na 1ª parcela) ---
+  // O validador já recusa installments_count > 1 fora do cartão; aqui o resto
+  // é sempre conferido contra o total antes de qualquer gravação.
+  const installmentsCount = payload.paymentMethod === "CARD" ? payload.installments_count : 1;
+  const installmentValues =
+    payload.paymentMethod === "CARD" ? distributeInstallments(totalCents, installmentsCount) : null;
+  if (installmentValues) assertInstallmentSum(installmentValues, totalCents);
+
+  // --- Regra 2: mês da 1ª cobrança (virada do dia de fechamento) ---
+  // Prioridade: override manual (first_billing_month) > closing_day do
+  // cadastro do usuário > closing_day informado no payload (visitante).
+  // Fora do cartão não há parcelamento: primeira cobrança nula.
+  const firstBillingMonth =
+    payload.paymentMethod === "CARD"
+      ? calculateFirstBillingMonth({
+          purchasedOn: payload.purchased_on ? parseCalendarDate(payload.purchased_on) : new Date(),
+          closingDay: customer?.closing_day ?? payload.closing_day ?? null,
+          override: payload.first_billing_month ?? null,
+        })
+      : null;
+
   const customerEmail = (customer?.email ?? payload.customerEmail).trim().toLowerCase();
 
   // Proteção contra duplo clique / reenvio da mesma finalização.
@@ -137,7 +162,14 @@ export async function POST(req: Request) {
       .sort()
       .join("|");
   const requestSignature = signature(payload.items);
-  const duplicate = recentOrders.find((order) => signature(order.items) === requestSignature);
+  // O atalho de duplicata só vale para o próprio dono autenticado. Para
+  // visitante, ele devolveria PII e o token de acesso de um pedido de terceiro
+  // que tivesse o mesmo e-mail e o mesmo carrinho — um IDOR por corrida.
+  const duplicate = customer
+    ? recentOrders.find(
+        (order) => order.userId === customer.id && signature(order.items) === requestSignature,
+      )
+    : undefined;
   if (duplicate) {
     return NextResponse.json(
       {
@@ -172,6 +204,7 @@ export async function POST(req: Request) {
         });
       }
 
+      // Campos denormalizados do parcelamento na "mãe" para consulta rápida.
       return tx.order.create({
         data: {
           publicNumber,
@@ -184,6 +217,12 @@ export async function POST(req: Request) {
           deliveryFeeCents,
           discountCents,
           totalCents,
+          installments_count: installmentsCount,
+          // JSON só quando há cartão; fora dele o campo fica ausente (NULL).
+          ...(installmentValues
+            ? { installment_values: installmentValues as Prisma.InputJsonValue }
+            : {}),
+          first_billing_month: firstBillingMonth,
           distanceKm: distanceKm ?? undefined,
           notes: payload.notes,
           customerName: customer?.name ?? payload.customerName,

@@ -7,10 +7,17 @@ import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { useCart, useCartHydrated } from '@/components/shop-state';
 import { formatBRL, parseBRL } from '@/lib/money';
+import { distributeInstallments } from '@/lib/parcelamento';
 import { productImageFor } from '@/lib/product-image';
 
 const steps = ['Identificação', 'Endereço', 'Pagamento', 'Revisão'];
 const requiredAddressFields = ['cep', 'street', 'number', 'neighborhood', 'city', 'state'] as const;
+
+/** Data de hoje como calendário local (AAAA-MM-DD), para a Regra 2. */
+function calendarToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 export default function Checkout() {
   const router = useRouter();
@@ -18,6 +25,7 @@ export default function Checkout() {
   const hydrated = useCartHydrated();
   const [step, setStep] = useState(1);
   const [method, setMethod] = useState<'PIX' | 'CARD' | 'CASH_ON_DELIVERY'>('PIX');
+  const [installments, setInstallments] = useState(1);
   const [loading, setLoading] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [deliveryQuote, setDeliveryQuote] = useState<{ available: boolean; feeCents: number; message: string } | null>(null);
@@ -131,6 +139,8 @@ export default function Checkout() {
 
   const currentDeliveryFee = deliveryQuote?.available ? deliveryQuote.feeCents : 0;
   const currentTotal = subtotal() + currentDeliveryFee;
+  const cardInstallments = method === 'CARD' ? installments : 1;
+  const installmentBreakdown = cardInstallments > 1 ? distributeInstallments(currentTotal, cardInstallments) : null;
 
   const continueToAddress = () => {
     const phoneDigits = form.phone.replace(/\D/g, '').length;
@@ -204,6 +214,8 @@ export default function Checkout() {
           distanceKm: Number(form.distanceKm),
           paymentMethod: method,
           cashChangeForCents: changeCents,
+          installments_count: method === 'CARD' ? installments : 1,
+          purchased_on: calendarToday(),
           notes: form.notes,
           items: items.map((item) => ({ productId: item.id, quantity: item.quantity })),
         }),
@@ -306,6 +318,26 @@ export default function Checkout() {
                 <small className="text-brown/60">Informe o valor total da nota que você usará para pagar.</small>
               </div>
             )}
+            {method === 'CARD' && (
+              <div className="field">
+                <label htmlFor="checkout-installments">Parcelas no cartão</label>
+                <select
+                  id="checkout-installments"
+                  name="installments"
+                  value={installments}
+                  onChange={(event) => setInstallments(Number(event.target.value))}
+                >
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map((count) => (
+                    <option key={count} value={count}>
+                      {count}× {count === 1 ? 'à vista' : `de ${formatBRL(Math.floor(currentTotal / count))}`}
+                    </option>
+                  ))}
+                </select>
+                <small className="text-brown/60">
+                  O centavo quebrado entra na 1ª parcela e a soma bate exatamente com o total.
+                </small>
+              </div>
+            )}
             <div className="field checkout-notes"><label>Observações do pedido</label><textarea name="notes" autoComplete="off" rows={3} value={form.notes} onChange={(event) => update('notes', event.target.value)} maxLength={500} /></div>
             {error && <p role="alert" className="checkout-error">{error}</p>}
             <div className="checkout-actions"><button className="btn-secondary" onClick={() => setStep(2)}>Voltar</button><button className="btn-primary" onClick={continueToReview}>Revisar pedido</button></div>
@@ -318,6 +350,13 @@ export default function Checkout() {
               <span>{form.street}, {form.number} · {form.neighborhood}</span>
               <span>{form.city}/{form.state} · {form.cep}</span>
               <span>Pagamento: {method === 'CASH_ON_DELIVERY' ? `Dinheiro ${changeCentsForReview !== null ? `(Troco para ${formatBRL(changeCentsForReview)})` : '(Sem troco)'}` : method}</span>
+              {installmentBreakdown && (
+                <span>
+                  Parcelamento: 1ª {formatBRL(installmentBreakdown[0])}
+                  {installmentBreakdown.length > 1 && ` + ${installmentBreakdown.length - 1}× ${formatBRL(installmentBreakdown[1])}`}
+                  {` · ${installmentBreakdown.length}× no total · ${formatBRL(currentTotal)}`}
+                </span>
+              )}
               {deliveryQuote?.available && <span>Taxa estimada de entrega: {formatBRL(deliveryQuote.feeCents)} ({form.distanceKm} km)</span>}
             </div>
             {error && <p role="alert" className="checkout-error">{error}</p>}
