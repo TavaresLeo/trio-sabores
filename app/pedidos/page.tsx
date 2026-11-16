@@ -1,16 +1,19 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Check, Circle } from 'lucide-react';
 import { whatsappLink } from '@/lib/whatsapp';
 import { db } from '@/lib/db';
+import { verifyUser } from '@/lib/auth';
+import { isValidOrderAccessToken } from '@/lib/order-access';
 import { formatBRL } from '@/lib/money';
 import { PixCopyBox } from '@/components/pix-copy-box';
 
 export default async function Pedidos({
   searchParams,
 }: {
-  searchParams: Promise<{ numero?: string; revisao?: string; pix?: string }>;
+  searchParams: Promise<{ numero?: string; revisao?: string; pix?: string; token?: string }>;
 }) {
-  const { numero, revisao, pix } = await searchParams;
+  const { numero, revisao, pix, token } = await searchParams;
   const awaitingDeliveryReview = revisao === 'entrega';
 
   const order = numero
@@ -19,6 +22,16 @@ export default async function Pedidos({
         include: { items: true, address: true },
       })
     : null;
+
+  // O número do pedido é curto e enumerável (~9.000 combinações por ano), então
+  // conhecer o `numero` não basta: só abre o pedido o dono autenticado ou quem
+  // apresentar o token assinado entregue na finalização da compra.
+  if (numero) {
+    if (!order) notFound();
+    const session = await verifyUser().catch(() => null);
+    const ownsOrder = Boolean(order.userId && session && session.id === order.userId);
+    if (!ownsOrder && !isValidOrderAccessToken(order.id, token)) notFound();
+  }
 
   const currentStatus = order?.status || (awaitingDeliveryReview ? 'PENDING' : 'CONFIRMED');
   const stepIndex =

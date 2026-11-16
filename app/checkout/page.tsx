@@ -216,7 +216,8 @@ export default function Checkout() {
       clear();
       const review = data.order.status === 'PENDING' ? '&revisao=entrega' : '';
       const pix = data.payment?.pixCode ? `&pix=${encodeURIComponent(data.payment.pixCode)}` : '';
-      router.push(`/pedidos?numero=${encodeURIComponent(data.order.publicNumber)}${review}${pix}`);
+      const accessToken = data.accessToken ? `&token=${encodeURIComponent(data.accessToken)}` : '';
+      router.push(`/pedidos?numero=${encodeURIComponent(data.order.publicNumber)}${accessToken}${review}${pix}`);
     } catch {
       setError('Não foi possível conectar ao servidor. Tente novamente.');
     } finally {

@@ -29,6 +29,9 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  // Mapa da página /entrega (iframe do OpenStreetMap).
+  // `frame-ancestors` continua 'none' — isso protege QUEM pode enquadrar o site.
+  "frame-src https://www.openstreetmap.org",
   "frame-ancestors 'none'",
   "manifest-src 'self'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),

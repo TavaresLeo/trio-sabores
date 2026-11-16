@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { orderSchema } from "@/lib/validators";
 import { quoteDelivery } from "@/lib/delivery";
 import { verifyUser } from "@/lib/auth";
+import { orderAccessToken } from "@/lib/order-access";
 import {
   NO_STORE,
   clientIp,
@@ -139,7 +140,11 @@ export async function POST(req: Request) {
   const duplicate = recentOrders.find((order) => signature(order.items) === requestSignature);
   if (duplicate) {
     return NextResponse.json(
-      { order: duplicate, payment: paymentPayload(duplicate, duplicate.paymentMethod) },
+      {
+        order: duplicate,
+        payment: paymentPayload(duplicate, duplicate.paymentMethod),
+        accessToken: orderAccessToken(duplicate.id),
+      },
       { status: 200, headers: { ...NO_STORE, "x-request-id": requestId } },
     );
   }
@@ -211,7 +216,12 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json(
-    { order, payment: paymentPayload(order, payload.paymentMethod) },
+    {
+      order,
+      payment: paymentPayload(order, payload.paymentMethod),
+      // Necessário para abrir /pedidos sem sessão (o `numero` sozinho é enumerável).
+      accessToken: orderAccessToken(order.id),
+    },
     { headers: { ...NO_STORE, "x-request-id": requestId } },
   );
 }
