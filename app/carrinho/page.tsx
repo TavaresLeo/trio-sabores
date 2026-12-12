@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useCart, useCartHydrated } from '@/components/shop-state';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ProductImage } from '@/components/product-image';
 import { formatBRL } from '@/lib/money';
 import { productImageFor } from '@/lib/product-image';
 
@@ -51,7 +51,7 @@ export default function Carrinho() {
               <div className="cart-panel-title"><h2>Produtos</h2><span>{items.length} itens</span></div>
               {items.map((item) => (
                 <article className="cart-row" key={item.id}>
-                  <Image src={productImageFor(item)} alt={item.name} width={72} height={72} className="cart-thumb object-cover" />
+                  <ProductImage src={productImageFor(item)} alt={item.name} width={72} height={72} className="cart-thumb object-cover" />
                   <div className="cart-item-details">
                     <h3>{item.name}</h3>
                     <span>{formatBRL(item.priceCents)} cada</span>

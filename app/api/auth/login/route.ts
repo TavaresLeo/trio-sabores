@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authCookieOptions, authCookies, checkUserCredentials, signUserToken } from '@/lib/auth';
+import { consumeLoginRateLimit } from '@/lib/auth-helpers';
 import {
   NO_STORE,
   clientIp,
@@ -16,7 +17,6 @@ import {
 import {
   RATE_LIMITS,
   RateLimitUnavailableError,
-  getRateLimitStatus,
   rateLimitKey,
   registerRateLimitAttempt,
   resetRateLimit,
@@ -41,14 +41,12 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError('Informe um e-mail e senha válidos.', 400);
 
   const ipKey = rateLimitKey('user-login:ip', clientIp(req));
-  const accountKey = rateLimitKey('user-login:account', parsed.data.email);
+  const accountKey = rateLimitKey('user-login:account', parsed.data.email.trim().toLowerCase());
   const rule = RATE_LIMITS.userLogin;
 
   try {
-    const ipStatus = await getRateLimitStatus(ipKey, rule);
-    if (!ipStatus.allowed) return rateLimited(ipStatus.retryAfterSeconds, requestId);
-    const accountStatus = await getRateLimitStatus(accountKey, rule);
-    if (!accountStatus.allowed) return rateLimited(accountStatus.retryAfterSeconds, requestId);
+    const gate = await consumeLoginRateLimit(ipKey, accountKey, rule, registerRateLimitAttempt);
+    if (!gate.allowed) return rateLimited(gate.retryAfterSeconds, requestId);
   } catch (error) {
     if (error instanceof RateLimitUnavailableError) return rateLimitUnavailable(requestId);
     return serverError(requestId, 'user_login_rate_limit', error);
@@ -62,20 +60,11 @@ export async function POST(req: Request) {
   }
 
   if (!user) {
-    try {
-      const ipAfter = await registerRateLimitAttempt(ipKey, rule);
-      const accountAfter = await registerRateLimitAttempt(accountKey, rule);
-      logSecurityEvent('user_login_failed', { requestId });
-      if (!ipAfter.allowed || !accountAfter.allowed) {
-        return rateLimited(Math.max(ipAfter.retryAfterSeconds, accountAfter.retryAfterSeconds), requestId);
-      }
-    } catch (error) {
-      if (error instanceof RateLimitUnavailableError) return rateLimitUnavailable(requestId);
-    }
+    logSecurityEvent('user_login_failed', { requestId });
     return jsonError('E-mail ou senha incorretos.', 401);
   }
 
-  await resetRateLimit(accountKey);
+  await Promise.all([resetRateLimit(accountKey), resetRateLimit(ipKey)]);
 
   const token = await signUserToken(user.id, user.sessionVersion);
   const response = NextResponse.json(

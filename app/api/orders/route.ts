@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { orderSchema } from "@/lib/validators";
 import { quoteDelivery } from "@/lib/delivery";
 import { verifyUser } from "@/lib/auth";
-import { orderAccessToken } from "@/lib/order-access";
+import { orderAccessToken, resolveOrderPixCode } from "@/lib/order-access";
 import {
   NO_STORE,
   clientIp,
@@ -17,18 +17,13 @@ import {
 } from "@/lib/http";
 import { RATE_LIMITS, RateLimitUnavailableError, rateLimitKey, registerRateLimitAttempt } from "@/lib/rate-limit";
 import { assertInstallmentSum, distributeInstallments } from "@/lib/parcelamento";
-import { calculateFirstBillingMonth, parseCalendarDate } from "@/lib/faturamento";
+import { calculateFirstBillingMonth } from "@/lib/faturamento";
 import type { Prisma } from "@prisma/client";
 
-function paymentPayload(order: { id: string; totalCents: number }, paymentMethod: string) {
+function paymentPayload(order: { id: string; totalCents: number; paymentMethod: string; status: string }) {
   return {
     mode: "demo" as const,
-    pixCode:
-      paymentMethod === "PIX"
-        ? `00020126580014BR.GOV.BCB.PIX0136trio-sabores-demo-${order.id}520400005303986540${(
-            order.totalCents / 100
-          ).toFixed(2)}`
-        : null,
+    pixCode: resolveOrderPixCode(order),
   };
 }
 
@@ -131,15 +126,15 @@ export async function POST(req: Request) {
   if (installmentValues) assertInstallmentSum(installmentValues, totalCents);
 
   // --- Regra 2: mês da 1ª cobrança (virada do dia de fechamento) ---
-  // Prioridade: override manual (first_billing_month) > closing_day do
-  // cadastro do usuário > closing_day informado no payload (visitante).
+  // Data da compra e override nunca vêm do cliente público: usa sempre o
+  // relógio do servidor e o `closing_day` do cadastro (ou fallback de visitante).
   // Fora do cartão não há parcelamento: primeira cobrança nula.
   const firstBillingMonth =
     payload.paymentMethod === "CARD"
       ? calculateFirstBillingMonth({
-          purchasedOn: payload.purchased_on ? parseCalendarDate(payload.purchased_on) : new Date(),
+          purchasedOn: new Date(),
           closingDay: customer?.closing_day ?? payload.closing_day ?? null,
-          override: payload.first_billing_month ?? null,
+          override: null,
         })
       : null;
 
@@ -174,7 +169,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         order: duplicate,
-        payment: paymentPayload(duplicate, duplicate.paymentMethod),
+        payment: paymentPayload(duplicate),
         accessToken: orderAccessToken(duplicate.id),
       },
       { status: 200, headers: { ...NO_STORE, "x-request-id": requestId } },
@@ -257,7 +252,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       order,
-      payment: paymentPayload(order, payload.paymentMethod),
+      payment: paymentPayload(order),
       // Necessário para abrir /pedidos sem sessão (o `numero` sozinho é enumerável).
       accessToken: orderAccessToken(order.id),
     },

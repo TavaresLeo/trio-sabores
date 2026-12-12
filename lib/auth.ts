@@ -3,6 +3,7 @@ import type { JWTPayload } from 'jose';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { db } from './db';
+import { normalizeAdminLogin } from './auth-helpers';
 
 const ADMIN_COOKIE = 'trio_admin';
 const USER_COOKIE = 'trio_user';
@@ -42,7 +43,7 @@ async function readSession(cookieName: string, role: 'ADMIN' | 'USER') {
   const secret = getSecret();
   let payload: JWTPayload;
   try {
-    ({ payload } = await jwtVerify(token, secret));
+    ({ payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] }));
   } catch {
     return null;
   }
@@ -76,7 +77,7 @@ export async function verifyUser() {
 }
 
 export async function checkAdminCredentials(login: string, password: string) {
-  const email = login.trim().toLowerCase() === 'admin' ? 'admin@triosabores.local' : login.trim().toLowerCase();
+  const email = normalizeAdminLogin(login);
   const user = await db.user.findUnique({ where: { email } });
   if (!user || user.role !== 'ADMIN') return null;
   return (await bcrypt.compare(password, user.passwordHash)) ? user : null;

@@ -8,13 +8,14 @@ import { formatBRL } from '@/lib/money';
 export default async function Admin() {
   if (!await verifyAdmin()) redirect('/admin/login');
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - 6);
+  const spDayKey = (date: Date) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
 
-  const [ordersToday, productCount, revenue, customers, weekOrders, recentOrders] = await Promise.all([
-    db.order.count({ where: { createdAt: { gte: today } } }),
+  const now = new Date();
+  const todayKey = spDayKey(now);
+  const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const [productCount, revenue, customers, weekOrders, recentOrders] = await Promise.all([
     db.product.count(),
     db.order.aggregate({ where: { status: { not: 'CANCELLED' } }, _sum: { totalCents: true } }),
     db.order.groupBy({ by: ['customerEmail'] }),
@@ -22,17 +23,27 @@ export default async function Admin() {
     db.order.findMany({ orderBy: { createdAt: 'desc' }, take: 5, include: { items: true } }),
   ]);
 
+  const ordersByDay = new Map<string, number>();
+  for (const order of weekOrders) {
+    const key = spDayKey(order.createdAt);
+    ordersByDay.set(key, (ordersByDay.get(key) ?? 0) + 1);
+  }
+  const ordersToday = ordersByDay.get(todayKey) ?? 0;
+
   const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + index);
+    const date = new Date(now.getTime() - (6 - index) * 24 * 60 * 60 * 1000);
+    const key = spDayKey(date);
     return {
-      date,
-      label: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(date).replace('.', ''),
-      count: weekOrders.filter((order) => order.createdAt.toDateString() === date.toDateString()).length,
+      key,
+      label: new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(date).replace('.', ''),
+      count: ordersByDay.get(key) ?? 0,
     };
   });
   const maxCount = Math.max(...days.map((day) => day.count), 1);
-  const points = days.map((day, index) => `${36 + index * 82},${140 - (day.count / maxCount) * 105}`).join(' ');
+  const midLabel = maxCount >= 2 ? String(Math.ceil(maxCount / 2)) : '';
+  const xFor = (index: number) => 36 + index * 76;
+  const yFor = (count: number) => 140 - (count / maxCount) * 105;
+  const points = days.map((day, index) => `${xFor(index)},${yFor(day.count)}`).join(' ');
 
   return (
     <main className="admin-dashboard">
@@ -46,11 +57,15 @@ export default async function Admin() {
         <div className="admin-dashboard-card admin-chart-card">
           <div className="admin-card-heading"><div><h2>Pedidos</h2><p>Últimos 7 dias</p></div><Link href="/admin/pedidos" aria-label="Ver todos os pedidos"><ArrowUpRight size={18} /></Link></div>
           <div className="admin-chart">
-            <div className="admin-chart-y"><span>{maxCount}</span><span>{Math.ceil(maxCount / 2)}</span><span>0</span></div>
+            <div className="admin-chart-y"><span>{maxCount}</span><span>{midLabel}</span><span>0</span></div>
             <svg viewBox="0 0 520 160" role="img" aria-label="Quantidade de pedidos dos últimos sete dias">
-              <path d="M36 35H528M36 88H528M36 140H528" className="chart-gridline" />
+              <path d="M36 35H492M36 88H492M36 140H492" className="chart-gridline" />
               <polyline points={points} className="chart-line" />
-              {days.map((day, index) => <circle key={day.label} cx={36 + index * 82} cy={140 - (day.count / maxCount) * 105} r="4" className="chart-dot" />)}
+              {days.map((day, index) => (
+                <circle key={day.key} cx={xFor(index)} cy={yFor(day.count)} r="4" className="chart-dot">
+                  <title>{`${day.label}: ${day.count} ${day.count === 1 ? 'pedido' : 'pedidos'}`}</title>
+                </circle>
+              ))}
             </svg>
           </div>
           <div className="admin-chart-x">{days.map((day, index) => <span key={`${day.label}-${index}`}>{day.label}</span>)}</div>

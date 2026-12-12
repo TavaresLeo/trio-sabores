@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import Image from 'next/image';
+import { ProductImage } from '@/components/product-image';
 import { formatBRL, parseBRL } from '@/lib/money';
 import { productImageFor } from '@/lib/product-image';
 
@@ -73,6 +73,7 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
   const upload = async (file: File) => {
     setUploading(true);
     setError('');
+    const previousPreview = preview;
     const localUrl = URL.createObjectURL(file);
     setPreview(localUrl);
 
@@ -80,16 +81,23 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'Falha ao enviar a foto.');
+        setPreview(previousPreview);
+        setError(
+          res.status === 413
+            ? 'A imagem excede o limite aceito pelo servidor (máx. 4 MB em produção).'
+            : data.error || 'Falha ao enviar a foto.',
+        );
         return;
       }
       setImageUrl(data.url);
       setPreview(data.url);
     } catch {
+      setPreview(previousPreview);
       setError('Erro de conexão ao enviar a foto.');
     } finally {
+      URL.revokeObjectURL(localUrl);
       setUploading(false);
     }
   };
@@ -142,11 +150,10 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
         <td className="p-3">
           <div className="flex items-center gap-3">
             <div className="relative h-12 w-12 overflow-hidden rounded-md border border-[#dfd0b8] bg-[#f9f6f0] shrink-0">
-              <Image
+              <ProductImage
                 src={currentDisplayImage}
                 alt={product.name}
                 fill
-                unoptimized
                 className="object-cover"
               />
             </div>
@@ -240,11 +247,10 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
                 <label>Foto do produto (upload de JPG, JPEG, PNG, WebP)</label>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-1">
                   <div className="relative h-16 w-16 overflow-hidden rounded-md border border-[#dfd0b8] bg-[#f9f6f0] shrink-0">
-                    <Image
+                    <ProductImage
                       src={currentDisplayImage}
                       alt="Foto atual"
                       fill
-                      unoptimized
                       className="object-cover"
                     />
                   </div>
@@ -261,7 +267,7 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
                         setImageUrl(e.target.value);
                         setPreview(e.target.value);
                       }}
-                      placeholder="/images/... ou /uploads/..."
+                      placeholder="https://... ou /images/..."
                       className="text-xs"
                     />
                   </div>

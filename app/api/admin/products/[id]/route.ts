@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
@@ -9,7 +10,7 @@ const schema = z.object({
   name: z.string().min(2).max(120).optional(),
   description: z.string().trim().min(5).max(500).optional(),
   priceCents: z.number().int().positive().optional(),
-  imageUrl: z.string().trim().min(1).max(500).refine(isSafeImageUrl, 'Informe uma URL de imagem válida.').optional(),
+  imageUrl: z.string().trim().min(1).max(2048).refine(isSafeImageUrl, 'Informe uma URL de imagem válida.').optional(),
   categoryId: z.string().min(1).optional(),
   availability: z.enum(['AVAILABLE', 'SOLD_OUT', 'PREORDER']).optional(),
   featured: z.boolean().optional(),
@@ -27,6 +28,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!category) return NextResponse.json({ error: 'Categoria não encontrada.' }, { status: 404 });
     }
     const product = await db.product.update({ where: { id }, data: body });
+    revalidatePath('/');
+    revalidatePath('/cardapio');
+    revalidatePath(`/produto/${product.slug}`);
     return NextResponse.json({ product });
   } catch {
     return NextResponse.json({ error: 'Produto não encontrado ou dados inválidos.' }, { status: 400 });
@@ -41,17 +45,23 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   try {
     const ordersCount = await db.orderItem.count({ where: { productId: id } });
     if (ordersCount > 0) {
-      await db.product.update({
+      const archivedProduct = await db.product.update({
         where: { id },
         data: { availability: 'SOLD_OUT' },
       });
+      revalidatePath('/');
+      revalidatePath('/cardapio');
+      revalidatePath(`/produto/${archivedProduct.slug}`);
       return NextResponse.json({
         ok: true,
         archived: true,
         message: 'Produto arquivado como esgotado para preservar o histórico de pedidos.',
       });
     }
-    await db.product.delete({ where: { id } });
+    const deleted = await db.product.delete({ where: { id } });
+    revalidatePath('/');
+    revalidatePath('/cardapio');
+    revalidatePath(`/produto/${deleted.slug}`);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: 'Não foi possível excluir o produto.' }, { status: 400 });

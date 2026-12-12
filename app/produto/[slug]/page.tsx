@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import Image from 'next/image';
 import { db } from '@/lib/db';
 import { formatBRL } from '@/lib/money';
 import { AddToCart } from '@/components/shop-state';
+import { ProductImage } from '@/components/product-image';
 import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { productImageFor } from '@/lib/product-image';
@@ -21,7 +21,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
         <div className="product-detail-grid">
           <div className="product-detail-photo">
-            <Image src={productImageFor(product)} alt={product.name} width={500} height={500} priority className={`product-image-${product.slug} object-cover`} />
+            <ProductImage src={productImageFor(product)} alt={product.name} width={500} height={500} sizes="(max-width: 768px) 100vw, 50vw" preload className={`product-image-${product.slug} object-cover`} />
           </div>
           <div className="product-detail-content">
             {product.reviewsCount > 0 && product.rating !== null ? (

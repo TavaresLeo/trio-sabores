@@ -57,12 +57,21 @@ export function clientIp(req: Request): string {
  * são permitidas; se houver `Origin`, ele precisa bater com o host da aplicação.
  */
 export function isSameOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
+  const fetchSite = req.headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (fetchSite === 'cross-site') return false;
+
+  const candidate = req.headers.get('origin') || req.headers.get('referer');
+  if (!candidate) return true;
+
   const host = req.headers.get('host');
   if (!host) return false;
+
+  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
   try {
-    return new URL(origin).host === host;
+    const parsed = new URL(candidate);
+    if (parsed.host !== host) return false;
+    if (forwardedProto && parsed.protocol !== `${forwardedProto}:`) return false;
+    return true;
   } catch {
     return false;
   }
@@ -74,7 +83,7 @@ export function jsonError(message: string, status: number, extraHeaders: Record<
 
 export function crossOriginRejected(requestId: string) {
   logSecurityEvent('cross_origin_rejected', { requestId });
-  return jsonError('Requisição não permitida.', 403);
+  return jsonError('Requisição não permitida.', 403, { 'x-request-id': requestId });
 }
 
 export function rateLimited(retryAfterSeconds: number, requestId: string) {
@@ -82,12 +91,15 @@ export function rateLimited(retryAfterSeconds: number, requestId: string) {
   logSecurityEvent('rate_limited', { requestId, retryAfter });
   return jsonError('Muitas tentativas. Aguarde alguns minutos e tente novamente.', 429, {
     'Retry-After': String(retryAfter),
+    'x-request-id': requestId,
   });
 }
 
 export function rateLimitUnavailable(requestId: string) {
   logServerError('rate_limit_store_unavailable', new Error('rate limit store unavailable'), requestId);
-  return jsonError('Serviço temporariamente indisponível. Tente novamente em instantes.', 503);
+  return jsonError('Serviço temporariamente indisponível. Tente novamente em instantes.', 503, {
+    'x-request-id': requestId,
+  });
 }
 
 /** Registro técnico interno. Nunca inclui senhas, tokens, e-mails ou corpos de requisição. */
@@ -110,5 +122,7 @@ export function logSecurityEvent(event: string, details: Record<string, string |
 
 export function serverError(requestId: string, context: string, error: unknown) {
   logServerError(context, error, requestId);
-  return jsonError('Não foi possível concluir a operação. Tente novamente.', 500);
+  return jsonError('Não foi possível concluir a operação. Tente novamente.', 500, {
+    'x-request-id': requestId,
+  });
 }

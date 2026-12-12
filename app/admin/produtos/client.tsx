@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { ProductImage } from '@/components/product-image';
 import { parseBRL } from '@/lib/money';
 
 export function ProductAdminForm({ categories }: { categories: { id: string; name: string }[] }) {
@@ -42,7 +42,7 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
     setUploadSuccess(false);
     setUploadError('');
 
-    // Prévia instantânea
+    const previousPreview = preview;
     const localPreviewUrl = URL.createObjectURL(file);
     setPreview(localPreviewUrl);
 
@@ -50,17 +50,24 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setUploadError(data.error || 'Falha no upload da imagem.');
+        setPreview(previousPreview);
+        setUploadError(
+          res.status === 413
+            ? 'A imagem excede o limite aceito pelo servidor (máx. 4 MB em produção).'
+            : data.error || 'Falha no upload da imagem.',
+        );
         return;
       }
       u('imageUrl', data.url);
       setPreview(data.url);
       setUploadSuccess(true);
     } catch {
+      setPreview(previousPreview);
       setUploadError('Erro de conexão ao enviar imagem.');
     } finally {
+      URL.revokeObjectURL(localPreviewUrl);
       setUploading(false);
     }
   };
@@ -160,11 +167,10 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mt-1">
               {preview && (
                 <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-[#dfd0b8] bg-[#f9f6f0] shrink-0">
-                  <Image
+                  <ProductImage
                     src={preview}
                     alt="Prévia da foto"
                     fill
-                    unoptimized
                     className="object-cover"
                   />
                 </div>
@@ -182,7 +188,7 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
                     u('imageUrl', e.target.value);
                     setPreview(e.target.value);
                   }}
-                  placeholder="/images/... ou /uploads/..."
+                  placeholder="https://... ou /images/..."
                   className="text-xs"
                 />
               </div>

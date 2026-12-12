@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { quoteDelivery } from '@/lib/delivery';
 import {
   clientIp,
+  crossOriginRejected,
+  isSameOrigin,
   jsonError,
   newRequestId,
   rateLimitUnavailable,
@@ -12,6 +14,7 @@ import { RATE_LIMITS, RateLimitUnavailableError, rateLimitKey, registerRateLimit
 
 export async function POST(req: Request) {
   const requestId = newRequestId();
+  if (!isSameOrigin(req)) return crossOriginRejected(requestId);
 
   // B5: limita consultas de frete por IP para não virar oráculo gratuito.
   try {

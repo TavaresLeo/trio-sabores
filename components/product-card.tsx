@@ -1,8 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { ShopProduct } from '@/types/shop';
 import { formatBRL } from '@/lib/money';
 import { AddToCart } from './shop-state';
+import { ProductImage } from './product-image';
 import { productImageFor } from '@/lib/product-image';
 
 export function ProductCard({ product }: { product: ShopProduct }) {
@@ -14,11 +14,12 @@ export function ProductCard({ product }: { product: ShopProduct }) {
     <article className="product-card group">
       <Link href={`/produto/${product.slug}`} className="product-card-image-link">
         <div className="product-image-wrap">
-          <Image
+          <ProductImage
             src={productImageFor(product)}
             alt={product.name}
             width={300}
             height={220}
+            sizes="(max-width: 700px) 50vw, 25vw"
             className={`product-image product-image-${product.slug} object-cover`}
           />
           {product.badge && <span className="badge">{product.badge}</span>}

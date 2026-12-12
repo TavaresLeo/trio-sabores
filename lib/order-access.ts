@@ -37,3 +37,10 @@ export function isValidOrderAccessToken(orderId: string, token: string | undefin
   if (provided.length !== expected.length) return false;
   return timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
 }
+
+export function resolveOrderPixCode(
+  order: { id: string; totalCents: number; paymentMethod: string; status?: string } | null | undefined,
+): string | null {
+  if (!order || order.paymentMethod !== 'PIX' || order.status === 'PENDING') return null;
+  return `00020126580014BR.GOV.BCB.PIX0136trio-sabores-demo-${order.id}520400005303986540${(order.totalCents / 100).toFixed(2)}`;
+}

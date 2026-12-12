@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
@@ -10,7 +11,7 @@ const schema = z.object({
   slug: z.string().trim().regex(/^[a-z0-9-]+$/).max(120),
   description: z.string().trim().min(5).max(500),
   priceCents: z.number().int().positive().max(100_000_000),
-  imageUrl: z.string().trim().min(1).max(500).refine(isSafeImageUrl, 'Informe uma URL de imagem válida.'),
+  imageUrl: z.string().trim().min(1).max(2048).refine(isSafeImageUrl, 'Informe uma URL de imagem válida.'),
   categoryId: z.string().min(1),
   badge: z.string().trim().max(40).nullable().optional(),
   featured: z.boolean().optional(),
@@ -38,6 +39,9 @@ export async function POST(req: Request) {
     if (!category) return jsonError('Categoria não encontrada.', 404);
 
     const product = await db.product.create({ data: parsed.data });
+    revalidatePath('/');
+    revalidatePath('/cardapio');
+    revalidatePath(`/produto/${product.slug}`);
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     return serverError(requestId, 'admin_create_product', error);

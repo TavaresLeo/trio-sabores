@@ -108,3 +108,50 @@ test('isSafeImageUrl recusa http:// externo (apenas https)', () => {
   assert.equal(isSafeImageUrl('http://exemplo.com/foto.jpg'), false);
   assert.equal(isSafeImageUrl('HTTPS://exemplo.com/foto.jpg'), true);
 });
+
+test('isSafeImageUrl bloqueia path traversal com segmentos ..', () => {
+  assert.equal(isSafeImageUrl('/images/../api/admin/health'), false);
+  assert.equal(isSafeImageUrl('/uploads/sub/../../segredo.png'), false);
+});
+
+test('orderSchema descarta purchased_on e first_billing_month enviados pelo cliente', () => {
+  const parsed = orderSchema.parse({
+    customerName: 'Maria Silva',
+    customerEmail: 'maria@exemplo.com',
+    customerPhone: '21999998888',
+    fulfillmentType: 'PICKUP',
+    paymentMethod: 'CARD',
+    installments_count: 3,
+    purchased_on: '2099-01-01',
+    first_billing_month: '2099-02-01',
+    items: [{ productId: 'prod_1', quantity: 1 }],
+  }) as Record<string, unknown>;
+
+  assert.equal('purchased_on' in parsed, false);
+  assert.equal('first_billing_month' in parsed, false);
+});
+
+test('orderSchema rejeita productId duplicado e mais de 50 itens', () => {
+  const base = {
+    customerName: 'Maria Silva',
+    customerEmail: 'maria@exemplo.com',
+    customerPhone: '21999998888',
+    fulfillmentType: 'PICKUP' as const,
+    paymentMethod: 'PIX' as const,
+  };
+
+  const dup = orderSchema.safeParse({
+    ...base,
+    items: [
+      { productId: 'prod_1', quantity: 1 },
+      { productId: 'prod_1', quantity: 2 },
+    ],
+  });
+  assert.equal(dup.success, false);
+
+  const tooMany = orderSchema.safeParse({
+    ...base,
+    items: Array.from({ length: 51 }, (_, i) => ({ productId: `prod_${i}`, quantity: 1 })),
+  });
+  assert.equal(tooMany.success, false);
+});

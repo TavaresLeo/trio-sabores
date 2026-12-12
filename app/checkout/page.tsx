@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import { ProductImage } from '@/components/product-image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
@@ -227,9 +227,8 @@ export default function Checkout() {
       }
       clear();
       const review = data.order.status === 'PENDING' ? '&revisao=entrega' : '';
-      const pix = data.payment?.pixCode ? `&pix=${encodeURIComponent(data.payment.pixCode)}` : '';
       const accessToken = data.accessToken ? `&token=${encodeURIComponent(data.accessToken)}` : '';
-      router.push(`/pedidos?numero=${encodeURIComponent(data.order.publicNumber)}${accessToken}${review}${pix}`);
+      router.push(`/pedidos?numero=${encodeURIComponent(data.order.publicNumber)}${accessToken}${review}`);
     } catch {
       setError('Não foi possível conectar ao servidor. Tente novamente.');
     } finally {
@@ -367,7 +366,7 @@ export default function Checkout() {
           <h2>Resumo do Pedido</h2>
           {items.map((item) => (
             <div className="checkout-summary-item" key={item.id}>
-              <Image src={productImageFor(item)} alt={item.name} width={50} height={50} className="object-cover" />
+              <ProductImage src={productImageFor(item)} alt={item.name} width={50} height={50} className="object-cover" />
               <div><b>{item.name}</b><span>{item.quantity} × {formatBRL(item.priceCents)}</span></div>
               <strong>{formatBRL(item.quantity * item.priceCents)}</strong>
             </div>

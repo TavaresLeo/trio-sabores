@@ -4,6 +4,8 @@ type ProductImageSource = {
   name?: string;
 };
 
+export const FALLBACK_PRODUCT_IMAGE = '/images/banner-horizontal.jpeg';
+
 const productImages: Record<string, string> = {
   'bolo-de-laranja': '/images/bolo-de-laranja-caseiro.jpeg',
   'pudim-de-leite': '/images/pudim-leite-condensado.jpeg',
@@ -41,36 +43,74 @@ const legacyProductImages: Record<string, string> = {
 };
 
 const VALID_IMAGE_EXTENSIONS = /\.(jpeg|jpg|png|webp|avif|svg)$/i;
+const VERCEL_BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/i;
 
-function isValidImageUrl(url?: string): boolean {
+export function isValidImageUrl(url?: string): boolean {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
+  if (!trimmed) return false;
   if (trimmed.startsWith('data:image/')) return true;
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return true;
-  if ((trimmed.startsWith('/') || trimmed.startsWith('./')) && VALID_IMAGE_EXTENSIONS.test(trimmed)) {
-    return true;
+  if (trimmed.startsWith('blob:')) return true;
+  if (trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+    } catch {
+      return false;
+    }
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    const cleanPath = trimmed.split(/[?#]/)[0] ?? '';
+    if (cleanPath.split('/').includes('..')) return false;
+    return VALID_IMAGE_EXTENSIONS.test(cleanPath);
   }
   return false;
 }
 
+/**
+ * Indica se o Next.js Image Optimizer pode otimizar a URL com segurança
+ * (assets locais ou Vercel Blob autorizado em next.config.ts).
+ * URLs externas da web usam `unoptimized` para não quebrar por remotePatterns
+ * nem transformar `/_next/image` em proxy aberto.
+ */
+export function isOptimizableImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  if (trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      return VERCEL_BLOB_HOST.test(parsed.hostname);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function isExternalImageSrc(src: string): boolean {
+  return src.trim().startsWith('https://');
+}
+
 export function productImageFor(product: ProductImageSource): string {
-  // 1. Prioridade para mapeamento exato de slug
+  const trimmedUrl = typeof product.imageUrl === 'string' ? product.imageUrl.trim() : '';
+
+  // 1. Mapeamento de caminhos legados conhecidos (/products/*.svg)
+  if (trimmedUrl && legacyProductImages[trimmedUrl]) {
+    return legacyProductImages[trimmedUrl];
+  }
+
+  // 2. Prioridade para URL válida cadastrada/editada no banco (upload, /images/, /uploads/ ou link https://)
+  if (isValidImageUrl(trimmedUrl)) {
+    return trimmedUrl;
+  }
+
+  // 3. Fallback por mapeamento exato de slug (itens iniciais do catálogo)
   if (product.slug && productImages[product.slug]) {
     return productImages[product.slug];
   }
 
-  // 2. Prioridade para legados conhecidos
-  if (product.imageUrl && legacyProductImages[product.imageUrl]) {
-    return legacyProductImages[product.imageUrl];
-  }
-
-  // 3. Se a URL informada for válida (upload novo, caminho direto em /images/ ou /uploads/ ou link externo)
-  if (isValidImageUrl(product.imageUrl)) {
-    return product.imageUrl;
-  }
-
   // 4. Heurística inteligente baseada no slug ou nome para não deixar imagem quebrada
-  const key = `${product.slug || ''} ${product.name || ''} ${product.imageUrl || ''}`.toLowerCase();
+  const key = `${product.slug || ''} ${product.name || ''} ${trimmedUrl}`.toLowerCase();
   if (key.includes('empad')) return '/images/empadao-artesanal.jpeg';
   if (key.includes('coxinha')) return '/images/combo-de-coxinhas.jpeg';
   if (key.includes('pizza')) return '/images/mini-pizzas.jpeg';
@@ -83,5 +123,5 @@ export function productImageFor(product: ProductImageSource): string {
   if (key.includes('fuba') || key.includes('fubá')) return '/images/bolo-de-fuba-com-laranja.jpeg';
 
   // 5. Fallback padrão seguro existente
-  return '/images/banner-horizontal.jpeg';
+  return FALLBACK_PRODUCT_IMAGE;
 }

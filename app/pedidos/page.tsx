@@ -4,16 +4,16 @@ import { Check, Circle } from 'lucide-react';
 import { whatsappLink } from '@/lib/whatsapp';
 import { db } from '@/lib/db';
 import { verifyUser } from '@/lib/auth';
-import { isValidOrderAccessToken } from '@/lib/order-access';
+import { isValidOrderAccessToken, resolveOrderPixCode } from '@/lib/order-access';
 import { formatBRL } from '@/lib/money';
 import { PixCopyBox } from '@/components/pix-copy-box';
 
 export default async function Pedidos({
   searchParams,
 }: {
-  searchParams: Promise<{ numero?: string; revisao?: string; pix?: string; token?: string }>;
+  searchParams: Promise<{ numero?: string; revisao?: string; token?: string }>;
 }) {
-  const { numero, revisao, pix, token } = await searchParams;
+  const { numero, revisao, token } = await searchParams;
   const awaitingDeliveryReview = revisao === 'entrega';
 
   const order = numero
@@ -43,11 +43,7 @@ export default async function Pedidos({
           ? 1
           : 0;
 
-  const pixCode =
-    pix ||
-    (order?.paymentMethod === 'PIX'
-      ? `00020126580014BR.GOV.BCB.PIX0136trio-sabores-demo-${order.id}520400005303986540${(order.totalCents / 100).toFixed(2)}`
-      : null);
+  const pixCode = resolveOrderPixCode(order);
 
   return (
     <main className="order-success-page">
