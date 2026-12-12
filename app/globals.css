@@ -314,6 +314,9 @@ a{transition:color .18s ease,background-color .18s ease,border-color .18s ease,t
 .admin-row-action-danger{color:#88152d}
 @media(max-width:1050px){
   .admin-stat-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-shell{margin-top:0;padding:0;max-width:100%}
+  .hero-real{border-radius:0;border-inline:0;border-top:0;box-shadow:none}
+  .hero-banner-img{width:100%;height:auto;max-height:none;min-height:0;object-fit:contain}
   .home-benefits{grid-template-columns:repeat(2,minmax(0,1fr))}
   .home-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .home-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -333,9 +336,9 @@ a{transition:color .18s ease,background-color .18s ease,border-color .18s ease,t
   .mobile-nav-icon{position:relative;display:grid;place-items:center;height:22px}
   .mobile-cart-badge{position:absolute;top:-5px;right:-10px;display:grid;min-width:17px;height:17px;padding:0 4px;place-items:center;border-radius:999px;background:#8a162e;color:#fff;font-size:9px;font-weight:700}
 
-  .hero-shell{margin-top:10px;padding:0 14px}
-  .hero-real{border-radius:12px}
-  .hero-banner-img{width:100%;height:auto;max-height:175px;min-height:0;object-fit:cover;object-position:center}
+  .hero-shell{margin-top:0;padding:0;max-width:100%}
+  .hero-real{border-radius:0;border-inline:0;border-top:0}
+  .hero-banner-img{width:100%;height:auto;max-height:none;min-height:0;object-fit:contain}
 
   .home-benefits-wrap{margin-top:14px;padding:0 14px}
   .home-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Check, Circle } from 'lucide-react';
-import { whatsappLink } from '@/lib/whatsapp';
+import { whatsappDisplayNumber, whatsappLink, whatsappPixKey } from '@/lib/whatsapp';
 import { db } from '@/lib/db';
 import { verifyUser } from '@/lib/auth';
 import { isValidOrderAccessToken, resolveOrderPixCode } from '@/lib/order-access';
@@ -44,6 +44,14 @@ export default async function Pedidos({
           : 0;
 
   const pixCode = resolveOrderPixCode(order);
+  const orderNumber = numero || order?.publicNumber || '';
+  const whatsappMessage = order
+    ? [
+        `Olá! Acabei de fazer o pedido ${orderNumber} na Trio Sabores.`,
+        ...order.items.map((item) => `- ${item.quantity}x ${item.productName} (${formatBRL(item.subtotalCents)})`),
+        `Total: ${formatBRL(order.totalCents)}`,
+      ].join('\n')
+    : `Olá! Gostaria de acompanhar meu pedido ${orderNumber}.`;
 
   return (
     <main className="order-success-page">
@@ -96,7 +104,7 @@ export default async function Pedidos({
             <div className="rounded-xl border border-gold/40 bg-[#fffdf9] p-4 text-sm">
               <b className="text-wine">Pagamento via PIX:</b>
               <p className="mt-1 text-xs text-brown/80">
-                Chave PIX (WhatsApp): <strong>(21) 99440-3746</strong> (21994403746)
+                Chave PIX (WhatsApp): <strong>{whatsappDisplayNumber}</strong> ({whatsappPixKey})
               </p>
               {pixCode && <PixCopyBox pixCode={pixCode} />}
             </div>
@@ -142,7 +150,7 @@ export default async function Pedidos({
 
         <a
           className="btn-primary order-whatsapp"
-          href={whatsappLink(`Olá! Gostaria de acompanhar meu pedido ${numero || order?.publicNumber || ''}.`)}
+          href={whatsappLink(whatsappMessage)}
           target="_blank"
           rel="noreferrer"
         >
