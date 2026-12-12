@@ -28,13 +28,15 @@ export function ProductCard({ product }: { product: ShopProduct }) {
       <div className="product-card-info">
         {hasReviews && (
           <div className="product-rating">
-            <span className="stars" aria-label={`${rating.toFixed(1)} de 5 estrelas`}>★★★★★</span>
+            <span className="stars" aria-label={`${rating.toFixed(1)} de 5 estrelas`}>
+              {'★'.repeat(Math.round(Math.min(5, Math.max(1, rating))))}
+            </span>
             <span>{rating.toFixed(1)}</span>
-            <span className="review-count">({reviewsCount} avaliações)</span>
+            <span className="review-count">({reviewsCount})</span>
           </div>
         )}
-        <Link href={`/produto/${product.slug}`}>
-          <h3 className="font-serif text-lg text-brown hover:text-wine">{product.name}</h3>
+        <Link href={`/produto/${product.slug}`} className="product-card-title-link">
+          <h3 className="product-card-title">{product.name}</h3>
         </Link>
         <strong className="product-price">{formatBRL(product.priceCents)}</strong>
         <AddToCart product={product} showQuantity />
