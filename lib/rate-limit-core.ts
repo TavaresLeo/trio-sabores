@@ -13,6 +13,7 @@ export type RateLimitRule = {
 
 export const RATE_LIMITS = {
   adminLogin: { windowSeconds: 15 * 60, maxAttempts: 5, blockSeconds: 15 * 60 },
+  adminRecovery: { windowSeconds: 15 * 60, maxAttempts: 5, blockSeconds: 15 * 60 },
   userLogin: { windowSeconds: 15 * 60, maxAttempts: 10, blockSeconds: 15 * 60 },
   register: { windowSeconds: 60 * 60, maxAttempts: 5, blockSeconds: 60 * 60 },
   passwordChange: { windowSeconds: 15 * 60, maxAttempts: 10, blockSeconds: 15 * 60 },

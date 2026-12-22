@@ -23,5 +23,5 @@ jobs:
       - run: npx prisma generate
       - run: npm run typecheck
       - run: npm run lint
-      - run: node --import tsx --test tests/auth.test.ts tests/faturamento.test.ts tests/http.test.ts tests/money.test.ts tests/order-access.test.ts tests/parcelamento.test.ts tests/product-image.test.ts tests/rate-limit.test.ts tests/upload.test.ts tests/validators.test.ts
+      - run: node --import tsx --test tests/admin-recovery.test.ts tests/auth.test.ts tests/faturamento.test.ts tests/http.test.ts tests/money.test.ts tests/order-access.test.ts tests/parcelamento.test.ts tests/product-image.test.ts tests/rate-limit.test.ts tests/upload.test.ts tests/validators.test.ts
       - run: npm run build

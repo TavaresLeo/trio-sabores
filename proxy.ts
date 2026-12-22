@@ -29,8 +29,11 @@ export async function proxy(request: NextRequest) {
 
   if (
     pathname === '/admin/login' ||
+    pathname === '/admin/recuperar-senha' ||
     pathname === '/api/admin/login' ||
-    pathname === '/api/admin/logout'
+    pathname === '/api/admin/logout' ||
+    pathname === '/api/admin/recovery/request' ||
+    pathname === '/api/admin/recovery/reset'
   ) {
     return NextResponse.next();
   }
