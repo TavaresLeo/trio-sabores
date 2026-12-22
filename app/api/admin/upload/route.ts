@@ -73,7 +73,8 @@ export async function POST(req: Request) {
 
   // Nome totalmente aleatório: sem nome do cliente, sem path traversal,
   // sem sobrescrita de arquivos existentes.
-  const objectName = `products/${randomUUID()}.${detected.ext}`;
+  const fileName = `${randomUUID()}.${detected.ext}`;
+  const objectName = `products/${fileName}`;
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
 
   if (blobToken) {
@@ -86,6 +87,20 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ url: blob.url }, { headers: NO_STORE });
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/private/i.test(message)) {
+        try {
+          await put(objectName, Buffer.from(bytes), {
+            access: 'private',
+            contentType: detected.mime,
+            token: blobToken,
+            addRandomSuffix: false,
+          });
+          return NextResponse.json({ url: `/api/uploads/${fileName}` }, { headers: NO_STORE });
+        } catch (privateError) {
+          return serverError(requestId, 'admin_upload_blob_private', privateError);
+        }
+      }
       // Sem fallback silencioso para disco: em produção o arquivo não persistiria.
       return serverError(requestId, 'admin_upload_blob', error);
     }

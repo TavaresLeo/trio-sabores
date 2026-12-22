@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const SAFE_IMAGE_PATH = /^\/(?:images|uploads|products)\/[\w./-]+$/;
+const SAFE_IMAGE_PATH = /^\/(?:images|uploads|products|api\/uploads)\/[\w./-]+$/;
 
 /**
  * Só aceita caminhos internos conhecidos, URLs https e data URLs de imagem.

@@ -75,6 +75,7 @@ export function isValidImageUrl(url?: string): boolean {
  */
 export function isOptimizableImageSrc(src: string): boolean {
   const trimmed = src.trim();
+  if (trimmed.startsWith('/api/uploads/')) return false;
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
   if (trimmed.startsWith('https://')) {
     try {
