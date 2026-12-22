@@ -16,21 +16,24 @@ export default async function AdminProdutos() {
   const activeCategories = categories.filter((category) => category.active).map(({ id, name }) => ({ id, name }));
 
   return (
-    <main className="bg-[#f5f1e9] px-5 py-10 min-h-[70vh]">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-4xl text-wine">Gerenciar produtos</h1>
-          <ProductAdminForm categories={activeCategories} />
+    <main className="admin-dashboard">
+      <div className="admin-page-title">
+        <div>
+          <span>CARDÁPIO</span>
+          <h1>Produtos</h1>
         </div>
-        <div className="form-card mt-8 overflow-auto">
-          <table className="w-full text-left text-sm">
+        <ProductAdminForm categories={activeCategories} />
+      </div>
+      <div className="admin-dashboard-card">
+        <div className="admin-table-wrap !mt-0">
+          <table className="admin-orders-table">
             <thead>
-              <tr className="border-b">
-                <th className="p-3">Produto</th>
-                <th className="p-3">Categoria</th>
-                <th className="p-3">Preço</th>
-                <th className="p-3">Status</th>
-                <th className="p-3" />
+              <tr>
+                <th>Produto</th>
+                <th>Categoria</th>
+                <th>Preço</th>
+                <th>Status</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -52,7 +55,7 @@ export default async function AdminProdutos() {
               ))}
             </tbody>
           </table>
-          {products.length === 0 && <p className="p-3 text-sm text-brown/60">Ainda não há produtos cadastrados.</p>}
+          {products.length === 0 && <p className="admin-empty-state">Ainda não há produtos cadastrados.</p>}
         </div>
       </div>
     </main>

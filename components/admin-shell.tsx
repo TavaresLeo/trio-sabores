@@ -20,7 +20,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [logoutError, setLogoutError] = useState('');
 
-  if (pathname === '/admin/login') return <div className="admin-login-shell">{children}</div>;
+  if (pathname === '/admin/login' || pathname === '/admin/recuperar-senha') {
+    return <div className="admin-login-shell">{children}</div>;
+  }
 
   const logout = async () => {
     setLogoutError('');

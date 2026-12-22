@@ -24,11 +24,15 @@ export default async function AdminPedidos() {
   });
 
   return (
-    <main className="min-h-[70vh] bg-[#f5f1e9] px-5 py-10">
-      <div className="mx-auto max-w-7xl">
-        <h1 className="font-serif text-4xl text-wine">Gerenciar pedidos</h1>
-        <p className="mt-2 text-sm text-brown/60">Pedidos de entrega ficam pendentes até a conferência manual da distância e da taxa.</p>
-        <div className="mt-8 space-y-3">
+    <main className="admin-dashboard">
+      <div className="admin-page-title">
+        <div>
+          <span>VENDAS</span>
+          <h1>Pedidos</h1>
+        </div>
+        <p>Pedidos de entrega ficam pendentes até a conferência manual da distância e da taxa</p>
+      </div>
+      <div className="space-y-4">
           {orders.map((order) => {
             const statusInfo = statusLabels[order.status] || { label: order.status, pillClass: 'status-yellow' };
             const isAwaitingDeliveryFee = order.status === 'PENDING' && order.fulfillmentType === 'DELIVERY';
@@ -69,8 +73,7 @@ export default async function AdminPedidos() {
               </article>
             );
           })}
-          {orders.length === 0 && <p className="form-card text-sm text-brown/60">Ainda não há pedidos.</p>}
-        </div>
+        {orders.length === 0 && <p className="form-card text-sm text-brown/60">Ainda não há pedidos.</p>}
       </div>
     </main>
   );

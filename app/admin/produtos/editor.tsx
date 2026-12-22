@@ -257,7 +257,7 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
                   <div className="flex-1 w-full space-y-2">
                     <input
                       type="file"
-                      accept="image/jpeg,image/jpg,image/png,image/webp,image/avif"
+                      accept=".jpg,.jpeg,.jfif,.png,.webp,.avif,image/jpeg,image/jpg,image/png,image/webp,image/avif"
                       onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
                       className="block w-full text-xs text-brown file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-wine file:text-cream hover:file:opacity-90"
                     />

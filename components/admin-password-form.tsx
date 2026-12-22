@@ -46,9 +46,13 @@ export function AdminPasswordForm({ required = false }: { required?: boolean }) 
   };
 
   return (
-    <form className="form-card admin-password-form" onSubmit={submit}>
-      <h2 className="font-serif text-2xl text-wine">{required ? 'Defina sua nova senha' : 'Alterar senha administrativa'}</h2>
-      {required && <p role="alert" className="text-sm text-brown/70">Por segurança, troque a senha inicial antes de acessar o restante do painel.</p>}
+    <form className="admin-dashboard-card admin-password-form space-y-4" onSubmit={submit}>
+      <div className="admin-card-heading">
+        <div>
+          <h2>{required ? 'Defina sua nova senha' : 'Alterar senha administrativa'}</h2>
+          {required && <p role="alert">Por segurança, troque a senha inicial antes de acessar o restante do painel.</p>}
+        </div>
+      </div>
       <div className="field"><label htmlFor="current-admin-password">Senha atual</label><input id="current-admin-password" type="password" autoComplete="current-password" minLength={8} maxLength={72} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></div>
       <div className="field"><label htmlFor="new-admin-password">Nova senha</label><input id="new-admin-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /><small>Use pelo menos 8 caracteres.</small></div>
       <div className="field"><label htmlFor="confirm-admin-password">Confirme a nova senha</label><input id="confirm-admin-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required /></div>

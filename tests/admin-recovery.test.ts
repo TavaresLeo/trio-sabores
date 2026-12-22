@@ -47,8 +47,9 @@ test('verifyResetToken aceita token válido dentro do prazo e rejeita expirado o
     requestedBy: 'leo@gmail.com',
   };
 
+  const tampered = `${token.slice(0, -1)}${token.endsWith('0') ? '1' : '0'}`;
   assert.equal(verifyResetToken(token, stored), true);
-  assert.equal(verifyResetToken(`${token.slice(0, -1)}0`, stored), false);
+  assert.equal(verifyResetToken(tampered, stored), false);
   assert.equal(verifyResetToken(token, { ...stored, expiresAt: new Date(Date.now() - 1000).toISOString() }), false);
   assert.equal(verifyResetToken(token, null), false);
 });

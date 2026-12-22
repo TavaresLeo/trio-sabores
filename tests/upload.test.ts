@@ -66,11 +66,18 @@ test('rejeita arquivo curto demais', () => {
   assert.equal(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff])), null);
 });
 
-test('aceita MIME coerente com o conteúdo', () => {
+test('aceita MIME coerente com o conteúdo (JPG, JPEG, JFIF, PNG, WebP)', () => {
   assert.equal(isDeclaredTypeCompatible('image/jpeg', 'foto.jpg', { mime: 'image/jpeg', ext: 'jpg' }).ok, true);
   assert.equal(isDeclaredTypeCompatible('image/jpg', 'foto.jpeg', { mime: 'image/jpeg', ext: 'jpg' }).ok, true);
+  assert.equal(isDeclaredTypeCompatible('image/jpeg', 'foto.jfif', { mime: 'image/jpeg', ext: 'jpg' }).ok, true);
+  assert.equal(isDeclaredTypeCompatible('', 'FOTO.JPG', { mime: 'image/jpeg', ext: 'jpg' }).ok, true);
   assert.equal(isDeclaredTypeCompatible('image/png', 'foto.png', { mime: 'image/png', ext: 'png' }).ok, true);
   assert.equal(isDeclaredTypeCompatible('image/webp', 'foto.webp', { mime: 'image/webp', ext: 'webp' }).ok, true);
+});
+
+test('aceita .jpg baixado da web cujo conteúdo real é WebP ou PNG', () => {
+  assert.equal(isDeclaredTypeCompatible('image/jpeg', 'foto.jpg', { mime: 'image/webp', ext: 'webp' }).ok, true);
+  assert.equal(isDeclaredTypeCompatible('image/png', 'foto.jpg', { mime: 'image/png', ext: 'png' }).ok, true);
 });
 
 test('rejeita MIME falso', () => {
@@ -78,8 +85,8 @@ test('rejeita MIME falso', () => {
   assert.equal(result.ok, false);
 });
 
-test('rejeita extensão incompatível com o conteúdo', () => {
-  const result = isDeclaredTypeCompatible('image/png', 'foto.jpg', { mime: 'image/png', ext: 'png' });
+test('rejeita extensão não permitida', () => {
+  const result = isDeclaredTypeCompatible('image/png', 'foto.svg', { mime: 'image/png', ext: 'png' });
   assert.equal(result.ok, false);
 });
 

@@ -163,7 +163,7 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
           </div>
 
           <div className="field md:col-span-2">
-            <label>Foto do produto (JPEG, PNG, WebP)</label>
+            <label>Foto do produto (JPG, JPEG, PNG, WebP)</label>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mt-1">
               {preview && (
                 <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-[#dfd0b8] bg-[#f9f6f0] shrink-0">
@@ -178,7 +178,7 @@ export function ProductAdminForm({ categories }: { categories: { id: string; nam
               <div className="flex-1 w-full space-y-2">
                 <input
                   type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp,image/avif"
+                  accept=".jpg,.jpeg,.jfif,.png,.webp,.avif,image/jpeg,image/jpg,image/png,image/webp,image/avif"
                   onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
                   className="block w-full text-xs text-brown file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-wine file:text-cream hover:file:opacity-90"
                 />

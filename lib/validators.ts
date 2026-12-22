@@ -9,7 +9,7 @@ const SAFE_IMAGE_PATH = /^\/(?:images|uploads|products)\/[\w./-]+$/;
 export function isSafeImageUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return false;
-  if (/^data:image\/(jpeg|png|webp|avif);base64,/i.test(trimmed)) return true;
+  if (/^data:image\/(jpeg|jpg|png|webp|avif);base64,/i.test(trimmed)) return true;
   if (trimmed.startsWith('/')) {
     if (trimmed.split('/').includes('..')) return false;
     return SAFE_IMAGE_PATH.test(trimmed);

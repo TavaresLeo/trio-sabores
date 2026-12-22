@@ -38,6 +38,12 @@ export function ProductCard({ product }: { product: ShopProduct }) {
         <Link href={`/produto/${product.slug}`} className="product-card-title-link">
           <h3 className="product-card-title">{product.name}</h3>
         </Link>
+        {product.description && (
+          <details className="product-card-details">
+            <summary>Descrição do produto</summary>
+            <p>{product.description}</p>
+          </details>
+        )}
         <strong className="product-price">{formatBRL(product.priceCents)}</strong>
         <AddToCart product={product} showQuantity />
       </div>

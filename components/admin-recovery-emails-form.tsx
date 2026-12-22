@@ -46,12 +46,15 @@ export function AdminRecoveryEmailsForm({
   };
 
   return (
-    <section className="form-card mt-8">
-      <h2 className="font-serif text-2xl text-wine">E-mails de recuperação de senha (máx. 2)</h2>
-      <p className="mt-2 text-sm text-brown/75">
-        Cadastre até <strong>2 e-mails autorizados</strong> (por exemplo, o seu e o do operador da loja).
-        Caso alguém esqueça a senha do painel, apenas esses e-mails poderão receber o link de redefinição.
-      </p>
+    <section className="admin-dashboard-card">
+      <div className="admin-card-heading">
+        <div>
+          <h2>E-mails de recuperação de senha (máx. 2)</h2>
+          <p>
+            Cadastre até <strong>2 e-mails autorizados</strong> (seu e-mail e o do operador da loja) para redefinição de senha.
+          </p>
+        </div>
+      </div>
       {!smtpConfigured && (
         <p className="mt-3 rounded-lg border border-gold/50 bg-[#fff8e8] px-3.5 py-2.5 text-xs text-brown">
           <strong>Atenção:</strong> o envio de e-mail via Gmail ainda não está ativo neste ambiente.

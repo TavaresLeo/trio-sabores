@@ -15,19 +15,30 @@ export default async function Config() {
   ]);
 
   return (
-    <main className="min-h-[70vh] bg-[#f5f1e9] px-5 py-10">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="font-serif text-4xl text-wine">Configurações</h1>
+    <main className="admin-dashboard">
+      <div className="admin-page-title">
+        <div>
+          <span>SISTEMA</span>
+          <h1>Configurações</h1>
+        </div>
+        <p>Taxas de entrega, recuperação de acesso e segurança da conta</p>
+      </div>
+      <div className="space-y-4">
         {!admin.mustChangePassword && (
-          <section className="form-card mt-8">
-            <h2 className="font-serif text-2xl text-wine">Taxas de entrega</h2>
-            <div className="mt-3 space-y-3">
+          <section className="admin-dashboard-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Taxas de entrega</h2>
+                <p>Faixas de distância ativas no cálculo do frete</p>
+              </div>
+            </div>
+            <div className="mt-4 divide-y divide-[#f2eeeb]">
               {rules.map((rule) => (
-                <div key={rule.id} className="flex flex-wrap justify-between gap-3 border-b py-4 last:border-0">
+                <div key={rule.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm">
                   <span>
                     {Number(rule.minKm).toFixed(2)} km até {Number(rule.maxKm).toFixed(2)} km
                   </span>
-                  <span>
+                  <span className="font-semibold">
                     Base {formatBRL(rule.baseFeeCents)} + {formatBRL(rule.extraFeeCentsPerKm)}/km
                   </span>
                 </div>

@@ -29,7 +29,7 @@ export function SiteHeader() {
 
   return (
     <header className="site-header sticky top-0 z-50 bg-wine text-cream">
-      <div className="site-header-inner mx-auto flex max-w-7xl items-center justify-between px-4">
+      <div className="site-header-inner mx-auto flex max-w-7xl items-center justify-between gap-4 px-4">
         <button
           type="button"
           className="site-mobile-menu-trigger md:hidden"
@@ -47,7 +47,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Navegação principal">
+        <nav className="hidden items-center gap-4 lg:gap-7 md:flex" aria-label="Navegação principal">
           {links.map(([label, href]) => {
             const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
             return (
@@ -63,7 +63,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 lg:gap-1.5">
           <Link href="/cardapio" aria-label="Buscar produtos" className="icon-button">
             <Search size={20} />
           </Link>

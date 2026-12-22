@@ -42,7 +42,7 @@ const legacyProductImages: Record<string, string> = {
   '/products/cafe.svg': '/images/banner-vertical.jpeg',
 };
 
-const VALID_IMAGE_EXTENSIONS = /\.(jpeg|jpg|png|webp|avif|svg)$/i;
+const VALID_IMAGE_EXTENSIONS = /\.(jpeg|jpg|jfif|png|webp|avif|svg)$/i;
 const VERCEL_BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/i;
 
 export function isValidImageUrl(url?: string): boolean {

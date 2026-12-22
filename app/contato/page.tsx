@@ -22,30 +22,10 @@ export default function Contato() {
         <h1 className="mt-3 font-serif text-5xl">Fale conosco</h1>
         <p className="mt-3 text-cream/80">Estamos prontos para te atender.</p>
       </section>
-      <section className="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-2">
-        <div>
-          <div className="space-y-6">
-            <div className="flex gap-3">
-              <Phone className="text-gold" />
-              <div>
-                <b>WhatsApp</b>
-                <a className="text-sm text-brown/70 underline" href={whatsappLink('Olá! Gostaria de falar com a Trio Sabores.')} target="_blank" rel="noreferrer">
-                  {whatsappDisplayNumber}
-                </a>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <Mail className="text-gold" />
-              <div>
-                <b>E-mail</b>
-                <p className="text-sm text-brown/70">contato@triosabores.com.br</p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section className="mx-auto max-w-2xl px-5 py-14">
         {sent ? (
-          <div className="form-card text-center py-8">
-            <div className="text-gold text-3xl mb-2">✓</div>
+          <div className="form-card py-8 text-center">
+            <div className="mb-2 text-3xl text-gold">✓</div>
             <h2 className="font-serif text-2xl text-wine">Mensagem direcionada!</h2>
             <p className="mt-2 text-sm text-brown/80">
               Sua mensagem foi formatada e aberta no WhatsApp da nossa equipe. Caso a janela não tenha aberto automaticamente, clique no botão abaixo:
@@ -61,7 +41,7 @@ export default function Contato() {
             <button
               type="button"
               onClick={() => { setSent(false); setForm({ name: '', email: '', subject: '', message: '' }); }}
-              className="mt-3 block mx-auto text-xs text-wine underline"
+              className="mx-auto mt-3 block text-xs text-wine underline"
             >
               Enviar outra mensagem
             </button>
@@ -87,6 +67,34 @@ export default function Contato() {
             <button type="submit" className="btn-primary w-full">Enviar mensagem via WhatsApp</button>
           </form>
         )}
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-[#e6dac6] bg-[#fffdf9] p-5 shadow-sm">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f6ece0] text-wine">
+              <Phone size={19} />
+            </div>
+            <div>
+              <b className="block text-sm text-brown">WhatsApp</b>
+              <a
+                className="text-sm text-brown/75 underline hover:text-wine"
+                href={whatsappLink('Olá! Gostaria de falar com a Trio Sabores.')}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {whatsappDisplayNumber}
+              </a>
+            </div>
+          </div>
+          <div className="flex items-center gap-3.5 rounded-2xl border border-[#e6dac6] bg-[#fffdf9] p-5 shadow-sm">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f6ece0] text-wine">
+              <Mail size={19} />
+            </div>
+            <div>
+              <b className="block text-sm text-brown">E-mail</b>
+              <p className="text-sm text-brown/75">contato@triosabores.com.br</p>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   );
