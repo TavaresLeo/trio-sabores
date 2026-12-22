@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ProductImage } from '@/components/product-image';
 import { formatBRL, parseBRL } from '@/lib/money';
 import { productImageFor } from '@/lib/product-image';
@@ -53,6 +54,8 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const reset = () => {
     setName(product.name);
@@ -142,6 +145,28 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
     }
   };
 
+  const remove = async () => {
+    setDeleting(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
+        method: 'DELETE',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.error ?? 'Não foi possível excluir o produto.');
+        return;
+      }
+      setConfirmDelete(false);
+      setOpen(false);
+      router.refresh();
+    } catch {
+      setError('Não foi possível conectar ao servidor.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const currentDisplayImage = preview || productImageFor(product);
 
   return (
@@ -171,9 +196,31 @@ export function ProductRow({ product, categories }: { product: EditableProduct; 
           </span>
         </td>
         <td className="p-3 text-right">
-          <button type="button" onClick={toggle} className={actionClass} aria-expanded={open}>
-            {open ? 'Fechar' : 'Editar'}
-          </button>
+          <div className="inline-flex items-center justify-end gap-2">
+            <button type="button" onClick={toggle} className={actionClass} aria-expanded={open}>
+              {open ? 'Fechar' : 'Editar'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={deleting}
+              className="admin-row-action admin-row-action-danger"
+            >
+              Excluir
+            </button>
+          </div>
+          {!open && error && <p role="alert" className="mt-1 text-xs text-[#88152d]">{error}</p>}
+          <ConfirmDialog
+            open={confirmDelete}
+            title={`Excluir "${product.name}"?`}
+            description="Se o produto já estiver em pedidos anteriores, ele será arquivado como esgotado para preservar o histórico."
+            confirmLabel="Sim, excluir"
+            cancelLabel="Cancelar"
+            destructive
+            busy={deleting}
+            onConfirm={remove}
+            onCancel={() => setConfirmDelete(false)}
+          />
         </td>
       </tr>
       {open && (
