@@ -7,14 +7,21 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      JWT_SECRET: ci-build-only-secret-with-at-least-32-bytes
+      NEXT_PUBLIC_APP_URL: https://trio-sabores-pz9r.vercel.app
+      NEXT_PUBLIC_WHATSAPP_NUMBER: "5521994403746"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npx prisma generate
       - run: npm run typecheck
       - run: npm run lint
+      - run: node --import tsx --test tests/auth.test.ts tests/faturamento.test.ts tests/http.test.ts tests/money.test.ts tests/order-access.test.ts tests/parcelamento.test.ts tests/product-image.test.ts tests/rate-limit.test.ts tests/upload.test.ts tests/validators.test.ts
       - run: npm run build

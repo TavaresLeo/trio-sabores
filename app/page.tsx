@@ -1,5 +1,6 @@
-// Conteúdo público: usa ISR em vez de renderizar a cada requisição.
-export const revalidate = 60;
+// A home lê o banco a cada visita. Sem ISR: o build não tem banco disponível
+// para pré-renderizar a página, então ela é renderizada na requisição.
+export const dynamic = 'force-dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { db } from '@/lib/db';
